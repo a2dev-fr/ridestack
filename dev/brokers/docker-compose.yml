@@ -1,0 +1,127 @@
+# Local brokers for developing and testing Ridestack. Each broker has its own
+# profile, so only what is needed runs:
+#
+#   docker compose -f dev/brokers/docker-compose.yml --profile servicebus up -d
+#
+# Host ports are shifted where brokers would clash (they all speak AMQP on
+# 5672). See dev/brokers/README.md for the connection details.
+name: busrider-brokers
+
+services:
+  # --- Azure Service Bus emulator (needs SQL Server) ---
+  servicebus:
+    profiles: [servicebus]
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    volumes:
+      - ./servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
+    ports:
+      - "5672:5672"
+      - "5300:5300"
+    environment:
+      SQL_SERVER: sb-mssql
+      MSSQL_SA_PASSWORD: "Busrider-Dev-2026!"
+      ACCEPT_EULA: "Y"
+      EMULATOR_HTTP_PORT: "5300"
+      SQL_WAIT_INTERVAL: "20"
+    depends_on: [sb-mssql]
+
+  sb-mssql:
+    profiles: [servicebus]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Busrider-Dev-2026!"
+
+  # --- RabbitMQ 4 with the management API ---
+  # AMQP on 5682, management UI and HTTP API on http://localhost:15682
+  rabbitmq:
+    profiles: [rabbitmq]
+    image: rabbitmq:4-management
+    ports:
+      - "5682:5672"
+      - "15682:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: busrider
+      RABBITMQ_DEFAULT_PASS: busrider-dev
+
+  # --- ActiveMQ Classic: AMQP on 5692, web console and Jolokia on http://localhost:8171 ---
+  activemq:
+    profiles: [activemq]
+    image: apache/activemq-classic:latest
+    ports:
+      - "5692:5672"
+      - "8171:8161"
+
+  # --- Apache Artemis: AMQP on 5702, web console and Jolokia on http://localhost:8181 ---
+  artemis:
+    profiles: [artemis]
+    image: apache/activemq-artemis:latest
+    ports:
+      - "5702:5672"
+      - "8181:8161"
+    environment:
+      ARTEMIS_USER: busrider
+      ARTEMIS_PASSWORD: busrider-dev
+      ANONYMOUS_LOGIN: "false"
+
+  # --- Azure Queue Storage (Azurite, queue service only) on http://127.0.0.1:10001 ---
+  # Azurite's own port, so UseDevelopmentStorage=true reaches it. Its queues and
+  # messages are kept in the azurite-data volume (`down -v` deletes them).
+  queuestorage:
+    profiles: [queuestorage]
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: >-
+      azurite-queue --queueHost 0.0.0.0 --queuePort 10001 --location /data
+      --loose --skipApiVersionCheck --disableTelemetry
+    ports:
+      - "10001:10001"
+    volumes:
+      - azurite-data:/data
+
+  # --- Azure Storage Explorer (Azurite Blob + Queue + Table) on ports 10000/10001/10002 ---
+  # UseDevelopmentStorage=true connects directly to all three services.
+  storage:
+    profiles: [storage]
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: >-
+      azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0
+      --blobPort 10000 --queuePort 10001 --tablePort 10002 --location /data
+      --loose --skipApiVersionCheck --disableTelemetry
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+    volumes:
+      - azurite-storage-data:/data
+
+  # --- SQL Server 2022 (Developer edition) on localhost:14330, for the SQL explorer ---
+  # sa / Busrider-Dev-2026!. Fill it with dev/brokers/sql/seed.mjs sqlserver.
+  sqlserver:
+    profiles: [sqlserver]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "14330:1433"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "Busrider-Dev-2026!"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+
+  # --- PostgreSQL 17 on localhost:54320, for the SQL explorer ---
+  # postgres / busrider-dev. Fill it with dev/brokers/sql/seed.mjs postgres.
+  postgres:
+    profiles: [postgres]
+    image: postgres:17
+    ports:
+      - "54320:5432"
+    environment:
+      POSTGRES_PASSWORD: busrider-dev
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  azurite-data:
+  azurite-storage-data:
+  sqlserver-data:
+  postgres-data:

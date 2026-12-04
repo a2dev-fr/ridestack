@@ -1,0 +1,30 @@
+{
+  "format": "apollo-persisted-query-manifest",
+  "version": 1,
+  "operations": [
+    {
+      "id": "e00cac8190b55c7e5511fba3432c33fac13b6e0c6222cca8a835480ca74251d4",
+      "name": "Orders",
+      "type": "query",
+      "body": "query Orders($first: Int = 5) {\n  orders(first: $first) {\n    totalCount\n    edges { node { id number status total { amount currency } } }\n  }\n}"
+    },
+    {
+      "id": "39ebc1d2ff785630dc36b5ffdc404bdb5a5df39d0d527bda591b4fc9decf2b09",
+      "name": "Viewer",
+      "type": "query",
+      "body": "query Viewer {\n  viewer { id name email }\n}"
+    },
+    {
+      "id": "503aa71eb35cb1ea3e93642b49179f270fd1692465d02eb1244b1707ebb589c3",
+      "name": "OrderShipment",
+      "type": "query",
+      "body": "query OrderShipment($id: ID!) {\n  node(id: $id) {\n    ... on Order {\n      id\n      number\n      ... @defer(label: \"shipment\") { shipment { carrier tracking eta } }\n    }\n  }\n}"
+    },
+    {
+      "id": "5353548f936a99baea9323449740d9bc633b7c5d2045ec6ce932c8a0f96c9e29",
+      "name": "AddNote",
+      "type": "mutation",
+      "body": "mutation AddNote($orderId: ID!, $text: String!) {\n  addOrderNote(orderId: $orderId, text: $text) { id number }\n}"
+    }
+  ]
+}
