@@ -1,0 +1,25 @@
+# The Ridestack backend
+
+Feedback, votes, ratings and required updates use one Supabase project (EU, Ireland), whose schema lives here, in `supabase/`: migrations (tables, access rules, the SQL functions the app calls, the retention jobs), pgTAP tests and the local stack's settings. The website (a separate, private repository) uses the same database: its `/admin` manages feedback, votes and their results, installations and releases as a signed-in admin (`public.admins`), and its keepalive workflow calls `app_get_releases()` once a day. Vote results are not public: only the admins read them, and the app shows them to an installation once it has voted.
+
+- The app only calls functions, with the publishable key: `app_get_state`, `app_vote`, `app_rate`, `app_send_feedback` (with the installation id and secret) and `app_get_releases` (anonymous). The tables are closed to anonymous clients by row level security.
+- `app_releases` holds one row per version and channel: `published_at` (available on the channel; for the Store, once Microsoft has published it), `required_from` and `reason` (empty: optional), and up to 5 lines of notes. `app_get_releases(p_channel)` returns the channel's published releases, newest first (the last 20, plus every required one), each with the date its requirement actually applies (never before it is published).
+- `ratings` holds one row per installation and release (`stars`, `first_stars`, `note`, the last `app_version` and `channel`); `rating_counts` keeps the totals per release, stars and channel, and outlives the ratings.
+- Every night `private.apply_retention()` (pg_cron) deletes feedback older than 24 months, ratings unchanged for 24 months, the individual votes of closed polls, installations unseen for 24 months (their feedback stays, unlinked) and audit entries older than 24 months.
+- Rate limits count a request's network: Cloudflare's `CF-Connecting-IP` when the platform passes it on, else the first `X-Forwarded-For` entry, an IPv6 address by its /64 (`private.client_network()`). They keep only an HMAC of it and the day, keyed with the Vault secret `busrider_network_key` (created by the migration, never in the repository), and only for 2 days. On top of the limits per network and per installation, `private.limits` sets ceilings over all of them a day (25,000 new installations, 5,000 feedback), changed with SQL when needed.
+- A feedback or a rating's note carrying a secret is refused: Service Bus and Azure keys, SAS signatures, an address with its password, JSON Web Tokens, Supabase secret keys, private keys (`private.has_secret()`; the app checks the same before sending).
+- `/admin` needs a second factor, the code of an authenticator app: an admin's rights (`private.is_admin()`) require a session that passed it (`aal2`). Every change to `app_releases` and `admins` is logged in `private.audit_log` (who, when, before and after).
+- What a migration creates in `public` gives `anon` and `authenticated` nothing until it grants it. `tests/database/invariants.test.sql` checks what every migration must keep true: row level security on every table, nothing for anonymous clients but the app's functions, nothing of `private` reachable from the API, a fixed `search_path` on every `SECURITY DEFINER` function.
+- `20261027120000_accounts.sql` created tables and functions for accounts and a Pro plan, which Ridestack no longer has: it is free software, with no account and no plan. They stay in the history, since an applied migration is never rewritten, and the app never calls them; a later migration may drop them.
+
+Locally (Supabase CLI and Docker):
+
+| Script | What it does |
+| --- | --- |
+| `npm run db:start` / `db:reset` | Start the local stack (API on http://127.0.0.1:54321) / recreate its database from the migrations |
+| `npm run db:test` | pgTAP tests of the functions and access rules |
+| `npm run db:push` | Apply new migrations to the Supabase project (after `supabase link --project-ref eduxfskhyyrunldlvzlu`) |
+
+A schema change is a new file in `supabase/migrations/` (`supabase migration new <name>`), tested with `npm run db:reset && npm run db:test`. Never rewrite a migration already applied: the project's history must match this folder. The local stack keeps the name `busrider-landing` (`project_id`), where the backend started.
+
+`.github/workflows/database.yml` runs the tests on every pull request and push that touches `supabase/`; on `master` it then applies the migrations. That needs the repository secret `SUPABASE_ACCESS_TOKEN`, a Supabase access token (Account preferences › Access Tokens) limited to this project with *Project Settings* (read), *API Keys* (read), *API Key Secrets* (read), *Connection Pooling* (read) and *Database* (read-write): *Connection Pooling* lets `supabase link` save the IPv4 pooler address (GitHub runners have no IPv6), *Database* lets `supabase db push` use a temporary login role instead of the database password. Until the secret is set, migrations are skipped with a warning; apply them with `npm run db:push`.
