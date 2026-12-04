@@ -1,0 +1,26 @@
+[package]
+name = "ridestack-mcp"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Command that AI assistants start to reach Ridestack's MCP server (stdio relay)."
+publish = false
+
+[dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "io-util", "io-std", "net", "macros", "sync", "time"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

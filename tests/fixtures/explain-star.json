@@ -1,0 +1,47 @@
+[
+ {
+  "Plan": {
+   "Node Type": "Limit",
+   "Parallel Aware": false,
+   "Async Capable": false,
+   "Startup Cost": 0.42,
+   "Total Cost": 19.69,
+   "Plan Rows": 50,
+   "Plan Width": 443,
+   "Output": [
+    "id",
+    "customer_id",
+    "status",
+    "placed_at",
+    "total",
+    "notes"
+   ],
+   "Plans": [
+    {
+     "Node Type": "Index Scan",
+     "Parent Relationship": "Outer",
+     "Parallel Aware": false,
+     "Async Capable": false,
+     "Scan Direction": "Backward",
+     "Index Name": "ix_orders_placed_at",
+     "Relation Name": "orders",
+     "Schema": "public",
+     "Alias": "orders",
+     "Startup Cost": 0.42,
+     "Total Cost": 9391.42,
+     "Plan Rows": 24364,
+     "Plan Width": 443,
+     "Output": [
+      "id",
+      "customer_id",
+      "status",
+      "placed_at",
+      "total",
+      "notes"
+     ],
+     "Filter": "(orders.total > '800'::numeric)"
+    }
+   ]
+  }
+ }
+]

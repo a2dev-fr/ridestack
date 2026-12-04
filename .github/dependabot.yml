@@ -1,0 +1,38 @@
+# Dependency updates (SECURITY.md › Dependencies). Security updates come on top of these, as soon
+# as an advisory is published: turn on Dependabot alerts and security updates in the repository's
+# settings (Code security).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # A new version waits a week before it is proposed: time for a compromised release to be
+    # found and pulled. Security updates don't wait.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    groups:
+      # What the bundles are built from, then the tools that build them.
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+    # Majors come one by one. Electron's matter most: Ridestack stays on one of its three
+    # supported major versions (a new one comes every 8 weeks).
+
+  - package-ecosystem: cargo
+    directory: /relay
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

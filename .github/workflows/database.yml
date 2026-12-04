@@ -1,0 +1,74 @@
+# The Supabase backend (supabase/): the pgTAP tests run on every pull request and push that
+# touches it; on master, the migrations are then applied to the Ridestack project. The Edge
+# Functions (the licence of accounts and Pro) are not deployed from here until 1.1: see the
+# migrate job.
+#
+# Actions are pinned by commit and the Supabase CLI by version: the job that holds the production
+# credentials runs only code that was reviewed. Dependabot proposes new actions; raise the CLI by hand.
+#
+# That needs the repository secret SUPABASE_ACCESS_TOKEN (and SUPABASE_DB_PASSWORD if the CLI
+# asks for it); it is skipped, with a warning, until it is set (docs/BACKEND.md).
+name: Database
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  push:
+    branches: [master]
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_PROJECT_REF: eduxfskhyyrunldlvzlu
+
+jobs:
+  test:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.0
+      # Postgres only, with the migrations applied; then the pgTAP tests in supabase/tests.
+      - run: supabase db start
+      - run: supabase test db
+
+  migrate:
+    name: Apply the migrations
+    needs: test
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    # Never two at once, and never cancel one halfway.
+    concurrency:
+      group: migrate-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: env.SUPABASE_ACCESS_TOKEN != ''
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.0
+      - if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --linked
+          # Until 1.1 ships accounts and the licence: the token has no Edge Functions rights yet
+          # (docs/BACKEND.md). Put this line back with them.
+          # supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF"
+      - if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: echo "::warning::Migrations are skipped until the SUPABASE_ACCESS_TOKEN secret is set (docs/BACKEND.md)."

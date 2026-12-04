@@ -1,0 +1,301 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
+import { RAIL_MINI, RAIL_WIDTH } from '../tabRail';
+
+/** Motion of the rail (11A): under 300 ms, none with reduced motion. */
+const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+const NO_MOTION = { '@media (prefers-reduced-motion: reduce)': { transitionDuration: '0.01ms', animationDuration: '0.01ms' } };
+/** Hovered this long, a folded rail opens over the tab (8A: 0.4 s). */
+const PEEK_DELAY = '380ms';
+/**
+ * The vertical tabs (8A; drawn as 7A of the design canvas « Barre de commande discrète »): a plain
+ * list, as Edge's vertical tabs: each environment a header that folds (its count in its colour,
+ * its name), each tab a line (logo, name, ×), the tab shown marked as the sidebar's line chosen, a
+ * bar in its environment's colour. 236 px, folded to 48 px (counts and logos), opening over the tab
+ * on hover. What folds away is marked `data-rail-text`.
+ */
+/** The open-over rail's shadow, cast to the right: the rail continues the command bar above it. */
+const RAIL_OVER_SHADOW = '12px 0 24px -12px rgba(0, 0, 0, 0.45), 2px 0 6px -2px rgba(0, 0, 0, 0.25)';
+
+export const useRailStyles = makeStyles({
+  // The rail's place in the window: it keeps its width while the rail itself opens over the tab.
+  slot: {
+    position: 'relative',
+    flex: 'none',
+    width: `${RAIL_WIDTH}px`,
+    zIndex: 3,
+    transitionProperty: 'width',
+    transitionDuration: '200ms',
+    transitionTimingFunction: EASE,
+    ...NO_MOTION,
+  },
+  slotMini: {
+    width: `${RAIL_MINI}px`,
+    '& [data-rail-text]': { opacity: 0, pointerEvents: 'none' },
+    // A tab's cross shows as in the open rail (hovered or shown) once the rail opens over the tab.
+    '& [data-tab-close]': { visibility: 'hidden' },
+    ':hover [data-tab-close]': { visibility: 'visible', transitionProperty: 'visibility', transitionDelay: '420ms' },
+    ':has(:focus-visible) [data-tab-close]': { visibility: 'visible' },
+    // Hovered 0.4 s (or reached by the keyboard): open over the content, which doesn't move.
+    ':hover > [data-rail]': { width: `${RAIL_WIDTH}px`, boxShadow: RAIL_OVER_SHADOW, transitionDelay: PEEK_DELAY },
+    ':hover [data-rail-text]': {
+      opacity: 1,
+      pointerEvents: 'auto',
+      transitionProperty: 'opacity',
+      transitionDuration: '140ms',
+      transitionDelay: '420ms',
+    },
+    ':has(:focus-visible) > [data-rail]': { width: `${RAIL_WIDTH}px`, boxShadow: RAIL_OVER_SHADOW },
+    ':has(:focus-visible) [data-rail-text]': { opacity: 1, pointerEvents: 'auto' },
+  },
+  rail: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    // The window's frame (design canvas « Jonction barre du haut et rail », 1A, 2A): the command
+    // bar's ground, a line on its right meeting the one under the bar.
+    backgroundColor: tokens.colorNeutralBackground3,
+    borderRight: `1px solid ${tokens.colorNeutralStroke2}`,
+    overflow: 'hidden',
+    // Open over the tab, its shadow falls to the right only: never up onto the command bar it
+    // continues, nor below onto the status bar.
+    clipPath: 'inset(0 -64px 0 0)',
+    transitionProperty: 'width, box-shadow',
+    transitionDuration: '180ms',
+    transitionTimingFunction: EASE,
+    ...NO_MOTION,
+  },
+  // As high as a tab's command bar (44 px), so their lines meet (3A). Fold first, on the left
+  // axis (24 px), where a folded rail keeps it alone (4A).
+  head: {
+    flex: 'none',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '2px',
+    height: '44px',
+    padding: '0 6px 0 9px',
+    boxSizing: 'border-box',
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+  },
+  title: {
+    flex: '1 1 auto',
+    minWidth: 0,
+    paddingLeft: '4px',
+    fontSize: tokens.fontSizeBase100,
+    lineHeight: tokens.lineHeightBase200,
+    letterSpacing: '0.6px',
+    textTransform: 'uppercase',
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground3,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  list: {
+    position: 'relative',
+    flex: '1 1 0',
+    minHeight: 0,
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    scrollbarWidth: 'none',
+    padding: '6px 0 10px',
+    userSelect: 'none',
+  },
+  moreBefore: { maskImage: 'linear-gradient(to bottom, transparent, #000 24px)' },
+  moreAfter: { maskImage: 'linear-gradient(to top, transparent, #000 24px)' },
+  moreBoth: {
+    maskImage: 'linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 24px), transparent)',
+  },
+  // A stack: its header, then its tabs; a little room apart from the one before.
+  stack: { position: 'relative', ':not(:first-child)': { marginTop: '4px' } },
+  stackFolded: {},
+  stackFoldedShown: {},
+  // No header (the start pages, or tabs not stacked).
+  stackFlat: {},
+  stackNone: { '& [data-rail-dot]': { borderTopStyle: 'dashed', borderRightStyle: 'dashed', borderBottomStyle: 'dashed', borderLeftStyle: 'dashed' } },
+  stackShake: {
+    '@media (prefers-reduced-motion: no-preference)': {
+      animationName: {
+        '0%': { transform: 'none' },
+        '20%': { transform: 'translateX(-5px)' },
+        '45%': { transform: 'translateX(4px)' },
+        '70%': { transform: 'translateX(-2px)' },
+        '100%': { transform: 'none' },
+      },
+      animationDuration: '280ms',
+      animationTimingFunction: 'ease-in-out',
+    },
+  },
+  stackHead: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    width: '100%',
+    height: '30px',
+    padding: '0 8px 0 14px',
+    boxSizing: 'border-box',
+    border: 'none',
+    background: 'transparent',
+    color: tokens.colorNeutralForeground2,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+    lineHeight: '16px',
+    textAlign: 'left',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: '-2px' },
+  },
+  // The stack's count, in its colour (what a folded rail keeps of the header).
+  dot: {
+    flex: 'none',
+    width: '20px',
+    height: '20px',
+    display: 'grid',
+    placeItems: 'center',
+    boxSizing: 'border-box',
+    border: '1px solid var(--stack-bd)',
+    borderRadius: tokens.borderRadiusMedium,
+    backgroundColor: 'var(--stack-bg)',
+    color: 'var(--stack-fg)',
+    fontSize: '9px',
+    lineHeight: '12px',
+    fontWeight: tokens.fontWeightBold,
+    fontVariantNumeric: 'tabular-nums',
+    transitionProperty: 'box-shadow',
+    transitionDuration: '220ms',
+    transitionTimingFunction: 'ease-out',
+    ...NO_MOTION,
+  },
+  // Folded: a deck of cards.
+  dotFolded: {
+    boxShadow:
+      '2px 2px 0 -1px var(--stack-bg), 2px 2px 0 0 var(--stack-bd), 4px 4px 0 -1px var(--stack-bg), 4px 4px 0 0 var(--stack-bd)',
+  },
+  // The environment's name, as its badge.
+  badge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    height: '18px',
+    padding: '0 6px',
+    boxSizing: 'border-box',
+    border: '1px solid var(--stack-bd)',
+    borderRadius: tokens.borderRadiusSmall,
+    backgroundColor: 'var(--stack-bg)',
+    color: 'var(--stack-fg)',
+    fontSize: '10px',
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '.3px',
+    lineHeight: '14px',
+  },
+  badgeNone: { borderTopStyle: 'dashed', borderRightStyle: 'dashed', borderBottomStyle: 'dashed', borderLeftStyle: 'dashed', fontWeight: tokens.fontWeightSemibold },
+  chevron: { marginLeft: 'auto', color: tokens.colorNeutralForeground3, display: 'inline-flex' },
+  // A tab: one line.
+  tab: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    height: '32px',
+    margin: '0 4px',
+    paddingRight: '2px',
+    boxSizing: 'border-box',
+    borderRadius: tokens.borderRadiusMedium,
+    ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ':hover [data-tab-close]': { opacity: 1 },
+  },
+  // The tab shown: as the sidebar's line chosen, its bar in its environment's colour.
+  tabSelected: {
+    backgroundColor: tokens.colorSubtleBackgroundSelected,
+    ':hover': { backgroundColor: tokens.colorSubtleBackgroundSelected },
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      left: 0,
+      top: '6px',
+      bottom: '6px',
+      width: '3px',
+      borderRadius: tokens.borderRadiusCircular,
+      backgroundColor: `var(--stop-bd, ${tokens.colorCompoundBrandStroke})`,
+      pointerEvents: 'none',
+    },
+    '& [data-tab-main]': { color: tokens.colorNeutralForeground1, fontWeight: tokens.fontWeightSemibold },
+    '& [data-tab-close]': { opacity: 1 },
+  },
+  tabDragged: {
+    zIndex: 2,
+    backgroundColor: tokens.colorNeutralBackground1,
+    boxShadow: tokens.shadow8,
+    ':hover': { backgroundColor: tokens.colorNeutralBackground1 },
+  },
+  tabMain: {
+    flex: '1 1 auto',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    minWidth: 0,
+    height: '100%',
+    padding: '0 4px 0 12px',
+    border: 'none',
+    background: 'transparent',
+    color: tokens.colorNeutralForeground2,
+    fontFamily: 'inherit',
+    fontSize: tokens.fontSizeBase300,
+    textAlign: 'left',
+    cursor: 'pointer',
+    ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: '-2px' },
+  },
+  tabLogo: { flexShrink: 0, display: 'inline-flex', width: '16px', justifyContent: 'center', color: tokens.colorNeutralForeground3 },
+  tabName: {
+    flex: '1 1 auto',
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    transitionProperty: 'opacity',
+    transitionDuration: '140ms',
+    ...NO_MOTION,
+  },
+  tabClose: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    width: '20px',
+    height: '20px',
+    padding: 0,
+    border: 'none',
+    borderRadius: tokens.borderRadiusSmall,
+    background: 'transparent',
+    color: tokens.colorNeutralForeground3,
+    cursor: 'pointer',
+    opacity: 0,
+    ':hover': { backgroundColor: tokens.colorSubtleBackgroundPressed, color: tokens.colorNeutralForeground1 },
+    ':focus-visible': { opacity: 1 },
+  },
+  add: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    width: '100%',
+    height: '32px',
+    marginTop: '6px',
+    padding: '0 8px 0 16px',
+    boxSizing: 'border-box',
+    border: 'none',
+    background: 'transparent',
+    color: tokens.colorNeutralForeground3,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase300,
+    textAlign: 'left',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover, color: tokens.colorNeutralForeground1 },
+    ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}`, outlineOffset: '-2px' },
+  },
+});
