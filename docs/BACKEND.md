@@ -10,7 +10,7 @@ Feedback, votes, ratings and required updates use one Supabase project (EU, Irel
 - A feedback or a rating's note carrying a secret is refused: Service Bus and Azure keys, SAS signatures, an address with its password, JSON Web Tokens, Supabase secret keys, private keys (`private.has_secret()`; the app checks the same before sending).
 - `/admin` needs a second factor, the code of an authenticator app: an admin's rights (`private.is_admin()`) require a session that passed it (`aal2`). Every change to `app_releases` and `admins` is logged in `private.audit_log` (who, when, before and after).
 - What a migration creates in `public` gives `anon` and `authenticated` nothing until it grants it. `tests/database/invariants.test.sql` checks what every migration must keep true: row level security on every table, nothing for anonymous clients but the app's functions, nothing of `private` reachable from the API, a fixed `search_path` on every `SECURITY DEFINER` function.
-- `20261027120000_accounts.sql` created tables and functions for accounts and a Pro plan, which Ridestack no longer has: it is free software, with no account and no plan. They stay in the history, since an applied migration is never rewritten, and the app never calls them; a later migration may drop them.
+- `20261027120000_accounts.sql` created tables and functions for accounts and a Pro plan, which Ridestack no longer has: it is free software, with no account and no plan. `20261211100000_drop_accounts.sql` drops them (they were empty in production); the first one stays in the history, since an applied migration is never rewritten.
 
 Locally (Supabase CLI and Docker):
 

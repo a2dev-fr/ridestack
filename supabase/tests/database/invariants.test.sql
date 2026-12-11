@@ -35,8 +35,7 @@ select is(
      order by 1
   ),
   array[
-    'app_device_licence', 'app_device_poll', 'app_device_sign_out', 'app_device_start',
-    'app_get_releases', 'app_get_state', 'app_rate', 'app_send_feedback', 'app_start_trial', 'app_vote'
+    'app_get_releases', 'app_get_state', 'app_rate', 'app_send_feedback', 'app_vote'
   ],
   'anon may call the app''s functions, nothing else'
 );
