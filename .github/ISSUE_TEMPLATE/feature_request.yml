@@ -1,0 +1,19 @@
+name: Idea
+description: A feature, a broker, or a way to make Ridestack better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What you are trying to do, and what stops you or slows you down today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How it could work in Ridestack. A sketch or a screenshot of another tool helps.
+  - type: markdown
+    attributes:
+      value: A large change (a new broker, a new screen)? We agree on the approach here before anyone writes the code. See [CONTRIBUTING.md](https://github.com/a2dev-fr/ridestack/blob/master/CONTRIBUTING.md).
