@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Ridestack fails, shows the wrong thing, or crashes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Leave out connection strings, keys, passwords and message contents. An error's **Details** gives a report with names and addresses masked.
+  - type: input
+    id: version
+    attributes:
+      label: Ridestack version
+      description: Settings › About.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed from
+      options:
+        - Microsoft Store
+        - Built from source
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where it happens
+      multiple: true
+      options:
+        - Azure Service Bus
+        - Local broker (emulator)
+        - Azure Queue Storage
+        - Azure Storage (blobs, tables)
+        - RabbitMQ
+        - ActiveMQ Classic
+        - Apache Artemis
+        - SQL Server
+        - PostgreSQL
+        - GraphQL API
+        - AI assistants (MCP)
+        - Everywhere / the window itself
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      placeholder: "1. Opened a queue's Dead-letter tab\n2. …"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The error and its report (Details › Copy), or a screenshot with names hidden.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11 24H2
